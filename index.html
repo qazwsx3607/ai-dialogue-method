@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我用 AI 做了一道客家小炒</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#111;--bg2:#181816;
+  --text:#e4ded4;--text-mid:#aaa498;--text-dim:#6e6a60;
+  --accent:#d45038;--accent-soft:rgba(212,80,56,.1);
+  --green:#5a9;--green-soft:rgba(85,170,153,.1);
+  --card:#1c1b18;--card-b:#2e2c28;--card-h:#242320;
+  --div:#252320;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;font-weight:300;font-size:16.5px;line-height:1.85;-webkit-font-smoothing:antialiased;}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .55s,transform .55s;}.reveal.visible{opacity:1;transform:none;}
+
+/* ── Hero ── */
+.hero{min-height:75vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:48px 20px 60px;}
+.hero-pre{font-family:‘IBM Plex Mono’,monospace;font-size:11px;letter-spacing:3.5px;color:var(–text-dim);margin-bottom:20px;}
+.hero h1{font-family:‘Noto Serif TC’,serif;font-weight:900;font-size:clamp(26px,6.5vw,44px);line-height:1.35;margin-bottom:20px;}
+.hero h1 em{font-style:normal;color:var(–accent);}
+.hero-sub{font-size:16px;color:var(–text-mid);max-width:380px;line-height:1.8;}
+.scroll-hint{margin-top:48px;font-family:‘IBM Plex Mono’,monospace;font-size:10px;color:var(–text-dim);letter-spacing:2px;animation:bob 2s ease-in-out infinite;}
+@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(4px);}}
+
+/* ── Prose ── */
+.prose{max-width:580px;margin:0 auto;padding:56px 22px;}
+.prose p{margin-bottom:18px;color:var(–text-mid);}
+.prose p:last-child{margin-bottom:0;}
+.prose strong{font-weight:500;color:var(–text);}
+.prose .pull{font-family:‘Noto Serif TC’,serif;font-weight:600;font-size:18px;line-height:1.7;color:var(–text);margin:28px 0;padding-left:14px;border-left:3px solid var(–accent);}
+.divider{text-align:center;padding:28px 20px;color:var(–text-dim);letter-spacing:8px;font-size:13px;}
+.chapter{max-width:580px;margin:0 auto;padding:8px 22px 28px;}
+.chapter-num{font-family:‘IBM Plex Mono’,monospace;font-size:11px;color:var(–accent);letter-spacing:3px;margin-bottom:6px;}
+.chapter h2{font-family:‘Noto Serif TC’,serif;font-weight:700;font-size:clamp(20px,4.5vw,26px);line-height:1.45;}
+
+/* ── Template ── */
+.tpl{background:var(–card);border:1px solid var(–card-b);border-radius:8px;padding:22px 20px;margin:20px auto;max-width:580px;}
+.tpl-label{font-family:‘IBM Plex Mono’,monospace;font-size:10px;letter-spacing:2px;color:var(–text-dim);margin-bottom:10px;}
+.tpl pre{font-family:‘IBM Plex Mono’,monospace;font-size:12.5px;line-height:1.8;color:var(–text-mid);white-space:pre-wrap;}
+.tpl pre .k{color:var(–accent);font-weight:500;}.tpl pre .c{color:var(–text-dim);}
+
+/* ── Compare ── */
+.compare{max-width:580px;margin:20px auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 22px;}
+.cmp{background:var(–card);border:1px solid var(–card-b);border-radius:8px;padding:18px 16px;}
+.cmp.dim{opacity:.4;}
+.cmp .ct{font-family:‘IBM Plex Mono’,monospace;font-size:10px;letter-spacing:1px;margin-bottom:5px;}
+.cmp.dim .ct{color:var(–text-dim);}.cmp.lit .ct{color:var(–accent);}
+.cmp p{font-size:13.5px;line-height:1.65;color:var(–text-mid);}
+
+/* ════════════════════════════════ */
+/* ── Mind Map (one-screen view) ── */
+/* ════════════════════════════════ */
+.map-section{padding:48px 12px 56px;border-top:1px solid var(–div);border-bottom:1px solid var(–div);margin:32px 0;}
+.map-section h3{text-align:center;font-family:‘Noto Serif TC’,serif;font-weight:600;font-size:19px;margin-bottom:6px;}
+.map-section .map-sub{text-align:center;font-family:‘IBM Plex Mono’,monospace;font-size:10px;color:var(–text-dim);letter-spacing:1px;margin-bottom:24px;}
+
+.map-wrap{position:relative;width:100%;max-width:400px;margin:0 auto;aspect-ratio:4/5;}
+
+/* nodes */
+.mn{
+position:absolute;background:var(–card);border:1px solid var(–card-b);
+border-radius:8px;padding:8px 12px;text-align:center;
+transition:border-color .4s,background .4s,box-shadow .4s;
+z-index:2;cursor:pointer;
+}
+.mn .mn-tag{font-family:‘IBM Plex Mono’,monospace;font-size:8px;letter-spacing:1.5px;color:var(–accent);line-height:1.3;}
+.mn .mn-name{font-family:‘Noto Serif TC’,serif;font-weight:600;font-size:13px;line-height:1.3;color:var(–text);}
+.mn .mn-sub{font-size:10px;color:var(–text-dim);line-height:1.3;margin-top:2px;}
+.mn.green .mn-tag{color:var(–green);}
+.mn.green{border-style:dashed;border-color:rgba(85,170,153,.3);}
+
+.mn.glow{border-color:var(–accent);background:var(–accent-soft);box-shadow:0 0 20px rgba(212,80,56,.15);}
+.mn.glow-green{border-color:var(–green);background:var(–green-soft);box-shadow:0 0 20px rgba(85,170,153,.12);}
+
+/* SVG connectors layer */
+.map-svg{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;pointer-events:none;}
+.map-line{stroke:var(–card-b);stroke-width:1.5;fill:none;}
+.map-line.dash{stroke-dasharray:4 3;}
+.map-line.glow-line{stroke:var(–accent);stroke-width:2;opacity:0;transition:opacity .4s;}
+.map-line.glow-line.on{opacity:1;}
+.map-arrow{fill:var(–card-b);transition:fill .4s;}.map-arrow.on{fill:var(–accent);}
+/* animated dot */
+.flow-dot{fill:var(–accent);r:4;opacity:0;}
+.flow-dot.on{opacity:1;}
+
+/* narration bar */
+.map-narr{
+max-width:400px;margin:20px auto 0;
+background:var(–card);border:1px solid var(–card-b);border-radius:8px;
+padding:14px 16px;min-height:56px;
+font-size:13px;color:var(–text-mid);line-height:1.65;
+transition:opacity .3s;
+}
+.map-narr .narr-count{font-family:‘IBM Plex Mono’,monospace;font-size:10px;color:var(–text-dim);margin-top:6px;}
+.map-btn{
+display:block;margin:12px auto 0;
+background:transparent;border:1px solid var(–card-b);
+color:var(–text);font-family:‘IBM Plex Mono’,monospace;font-size:11px;
+padding:8px 22px;border-radius:6px;cursor:pointer;
+transition:all .3s;letter-spacing:1px;
+}
+.map-btn:hover{border-color:var(–accent);color:var(–accent);}
+.map-btn:disabled{opacity:.3;cursor:default;}
+
+/* ── Card detail section (below map) ── */
+.detail-section{padding:0 22px;max-width:580px;margin:0 auto;}
+.detail-section .ds-title{
+font-family:‘IBM Plex Mono’,monospace;font-size:10px;
+letter-spacing:2px;color:var(–text-dim);margin-bottom:12px;padding-top:20px;
+}
+.dnode{
+background:var(–card);border:1px solid var(–card-b);border-radius:8px;
+padding:16px 18px;margin-bottom:8px;cursor:pointer;transition:all .3s;overflow:hidden;
+}
+.dnode:hover{background:var(–card-h);}
+.dnode .dn-tag{font-family:‘IBM Plex Mono’,monospace;font-size:9px;letter-spacing:1.5px;color:var(–accent);margin-bottom:3px;}
+.dnode.green-t .dn-tag{color:var(–green);}
+.dnode .dn-name{font-family:‘Noto Serif TC’,serif;font-weight:600;font-size:15px;margin-bottom:3px;}
+.dnode .dn-desc{font-size:12.5px;color:var(–text-dim);line-height:1.5;}
+.dnode .dn-detail{max-height:0;overflow:hidden;transition:max-height .4s,margin .3s,opacity .3s;opacity:0;font-size:13.5px;color:var(–text-mid);line-height:1.7;}
+.dnode.open .dn-detail{max-height:180px;margin-top:8px;opacity:1;}
+
+/* ── Closing ── */
+.closing{padding:72px 22px;text-align:center;border-top:1px solid var(–div);}
+.closing h2{font-family:‘Noto Serif TC’,serif;font-weight:700;font-size:22px;margin-bottom:18px;}
+.closing>p{max-width:440px;margin:0 auto 12px;color:var(–text-mid);line-height:1.85;font-size:15px;}
+.steps{max-width:420px;margin:28px auto 0;text-align:left;}
+.si{display:flex;gap:12px;align-items:baseline;margin-bottom:14px;}
+.sn{font-family:‘Noto Serif TC’,serif;font-weight:700;font-size:24px;color:var(–accent);flex-shrink:0;width:28px;}
+.st{font-size:14.5px;line-height:1.7;color:var(–text-mid);}
+footer{padding:28px 20px;text-align:center;font-family:‘IBM Plex Mono’,monospace;font-size:10px;color:var(–text-dim);letter-spacing:1px;}
+
+@media(max-width:600px){.compare{grid-template-columns:1fr;}.prose{padding:44px 20px;}}
+</style>
+
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-pre">一個關於做菜和做事的故事</div>
+  <h1>我用&nbsp;AI&nbsp;做了<br><em>一道客家小炒</em></h1>
+  <p class="hero-sub">然後在過程中，意外學會了<br>怎麼跟&nbsp;AI&nbsp;長期合作。</p>
+  <div class="scroll-hint">↓ 往下讀</div>
+</section>
+
+<div class="prose reveal">
+  <p>事情是這樣開始的。</p>
+  <p>我想做一道客家小炒。不是隨便炒一下，而是一道<strong>我真正理解每個步驟、可以教給不會做菜的人</strong>的版本。</p>
+  <p>我打開 AI，開了一個對話：「幫我研究客家小炒的做法。」</p>
+  <p>接下來幾天，同一個對話裡，我問了食譜、食材替代、火候，記了兩次試做結果，討論豆干要不要先煎、魷魚泡多久、蔥段什麼時候下鍋。</p>
+  <p>五天後，這個對話上百則訊息。我要找「第二次試做的醬油比例」，翻了五分鐘。</p>
+</div>
+
+<div class="prose reveal">
+  <p>然後我遇到真正的問題。</p>
+  <p>我開新對話：「上次第二版醬汁，醬油膏太多，想減一點。」</p>
+  <p>AI 回：<strong>「請問你指的是哪道菜？」</strong></p>
+  <p>五天的討論——全部歸零。</p>
+</div>
+
+<div class="divider reveal">···</div>
+
+<div class="prose reveal">
+  <p>這不是 AI 的問題。每次開新對話，它就是一個剛到場的聰明人——什麼都能做，但什麼都不知道。把所有事塞同一個對話，又會變成一鍋粥。</p>
+  <p class="pull">我後來找到一個辦法：用三種很簡單的文件，把 AI 沒有的記憶補上。</p>
+</div>
+
+<div class="divider reveal">— 方法 —</div>
+
+<div class="chapter reveal"><div class="chapter-num">01</div><h2>跟 AI 對齊「我們在幹嘛」</h2></div>
+<div class="prose reveal">
+  <p>我重新開始。先花二十分鐘跟 AI 寫了一份<strong>「專案基底」</strong>——我是誰、要做什麼、AI 怎麼配合。</p>
+  <p>之後不管開哪個對話，<strong>AI 讀完就知道背景</strong>，不用每次重新解釋。</p>
+  <p>這不是命令，是<strong>共識</strong>。</p>
+</div>
+<div class="tpl reveal"><div class="tpl-label">TEMPLATE — 專案基底</div><pre><span class="k">我是誰</span>  <span class="c">（背景、熟悉程度）</span>
+<span class="k">我在做什麼</span>  <span class="c">（目標、範圍）</span>
+<span class="k">AI 的角色</span>  <span class="c">（顧問？執行者？教練？）</span>
+<span class="k">目前有哪些對話</span>  <span class="c">（名稱 + 負責範圍）</span>
+<span class="k">共同規則</span>  <span class="c">（MEMO 格式、命名）</span></pre></div>
+
+<div class="divider reveal">···</div>
+<div class="chapter reveal"><div class="chapter-num">02</div><h2>把不同的事分開做</h2></div>
+<div class="prose reveal">
+  <p>我拆了幾條獨立的線，每條有一份<strong>「對話基底」</strong>——負責什麼、已確認哪些事、跟其他對話怎麼銜接。</p>
+  <p>最重要的兩塊：<strong>「已確認資訊」</strong>是核對後的共識版；<strong>「跟其他對話的關係」</strong>是對話間的通訊線路。</p>
+</div>
+<div class="tpl reveal"><div class="tpl-label">TEMPLATE — 對話基底</div><pre><span class="k">做什麼</span>  <span class="c">（目的、交付物）</span>
+<span class="k">已確認資訊</span>  <span class="c">（共識版本）</span>
+<span class="k">互動方式</span>  <span class="c">（誰主導、格式偏好）</span>
+<span class="k">工作階段</span>  <span class="c">（步驟、輸入產出）</span>
+<span class="k">跟其他對話的關係</span>  <span class="c">（誰影響我、我影響誰）</span></pre></div>
+
+<div class="divider reveal">···</div>
+<div class="chapter reveal"><div class="chapter-num">03</div><h2>每次做完留一張紙條</h2></div>
+<div class="prose reveal">
+  <p>前兩份文件讓 AI 知道背景和任務，但還不知道<strong>「上次做到哪」</strong>。所以每段工作結束，我請 AI 產出一份<strong>「MEMO」</strong>。</p>
+</div>
+<div class="compare reveal">
+  <div class="cmp dim"><div class="ct">待辦清單</div><p>下次加蒜苗。</p></div>
+  <div class="cmp lit"><div class="ct">MEMO</div><p>第三次試做蔥→蒜苗。原因：蔥段大火後軟爛。影響對話 B（採購）和 A（配方）。下次從蒜苗版開始。</p></div>
+</div>
+<div class="prose reveal">
+  <p>MEMO 最關鍵的區塊：<strong>「對其他對話的影響」</strong>——對話間唯一的通訊管道。</p>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+
+<!-- MIND MAP — one screen, see all connections -->
+
+<!-- ═══════════════════════════════════════════ -->
+
+<section class="map-section reveal">
+  <h3>全景：三種文件怎麼連在一起</h3>
+  <div class="map-sub">點「播放」看一個決策怎麼跨對話流動</div>
+
+  <div class="map-wrap" id="mapWrap">
+    <!-- SVG connectors -->
+    <svg class="map-svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid meet" id="mapSvg">
+      <!-- conv -> base -->
+      <line class="map-line" x1="200" y1="52" x2="200" y2="108"/>
+      <line class="map-line glow-line" id="gl1" x1="200" y1="52" x2="200" y2="108"/>
+      <!-- base -> dialA -->
+      <line class="map-line" x1="150" y1="160" x2="95" y2="218"/>
+      <line class="map-line glow-line" id="gl2" x1="150" y1="160" x2="95" y2="218"/>
+      <!-- base -> dialB -->
+      <line class="map-line" x1="200" y1="160" x2="200" y2="218"/>
+      <line class="map-line glow-line" id="gl2b" x1="200" y1="160" x2="200" y2="218"/>
+      <!-- base -> dialC -->
+      <line class="map-line" x1="250" y1="160" x2="305" y2="218"/>
+      <line class="map-line glow-line" id="gl2c" x1="250" y1="160" x2="305" y2="218"/>
+      <!-- base -> QA -->
+      <line class="map-line dash" x1="310" y1="145" x2="360" y2="180"/>
+      <!-- QA -> new (dashed curve) -->
+      <path class="map-line dash" d="M340,220 Q280,260 180,260" opacity=".4"/>
+      <!-- dialC -> memoC -->
+      <line class="map-line" x1="305" y1="280" x2="305" y2="330"/>
+      <line class="map-line glow-line" id="gl3" x1="305" y1="280" x2="305" y2="330"/>
+      <!-- memoC -> dialB (cross) -->
+      <path class="map-line" d="M260,365 L200,365 L200,280" fill="none"/>
+      <path class="map-line glow-line" id="gl4" d="M260,365 L200,365 L200,280" fill="none"/>
+      <!-- arrow head -->
+      <polygon class="map-arrow" id="arr4" points="195,285 200,275 205,285"/>
+      <!-- dialA -> memoA -->
+      <line class="map-line" x1="95" y1="280" x2="95" y2="330" opacity=".3"/>
+    </svg>
+
+```
+<!-- Nodes (positioned absolutely within map-wrap) -->
+<div class="mn" id="m-conv" style="top:2%;left:50%;transform:translateX(-50%);width:60%;" onclick="showDetail('conv')">
+  <div class="mn-tag">起點</div>
+  <div class="mn-name">專案基底對話</div>
+</div>
+<div class="mn" id="m-base" style="top:20%;left:50%;transform:translateX(-50%);width:55%;border-color:var(--accent);" onclick="showDetail('base')">
+  <div class="mn-tag">第一層 · 唯一</div>
+  <div class="mn-name">專案基底</div>
+</div>
+<div class="mn" id="m-dialA" style="top:42%;left:2%;width:28%;" onclick="showDetail('dialA')">
+  <div class="mn-tag">對話 A</div>
+  <div class="mn-name">食譜研究</div>
+</div>
+<div class="mn" id="m-dialB" style="top:42%;left:36%;width:28%;" onclick="showDetail('dialB')">
+  <div class="mn-tag">對話 B</div>
+  <div class="mn-name">食材採購</div>
+</div>
+<div class="mn" id="m-dialC" style="top:42%;left:70%;width:28%;" onclick="showDetail('dialC')">
+  <div class="mn-tag">對話 C</div>
+  <div class="mn-name">試做紀錄</div>
+</div>
+<div class="mn green" id="m-qa" style="top:32%;right:0;width:24%;">
+  <div class="mn-tag">萬用</div>
+  <div class="mn-name" style="font-size:12px;">隨問隨答</div>
+</div>
+<div class="mn" id="m-memoC" style="top:65%;left:62%;width:36%;" onclick="showDetail('memo')">
+  <div class="mn-tag">MEMO</div>
+  <div class="mn-name" style="font-size:12px;">C 的第三輪紀錄</div>
+  <div class="mn-sub">蔥→蒜苗 · 影響 B, A</div>
+</div>
+<div class="mn" id="m-memoA" style="top:65%;left:2%;width:30%;opacity:.3;">
+  <div class="mn-tag">MEMO</div>
+  <div class="mn-name" style="font-size:11px;">A 的紀錄</div>
+</div>
+
+<!-- label: 拆出 -->
+<div style="position:absolute;top:55%;left:52%;font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text-dim);transform:rotate(-20deg);pointer-events:none;">問題變大 → 拆出</div>
+<!-- label: 跨對話 -->
+<div style="position:absolute;top:82%;left:30%;width:60%;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--accent);letter-spacing:1px;pointer-events:none;">MEMO 是對話間的通訊管道</div>
+```
+
+  </div>
+
+  <!-- Narration -->
+
+  <div class="map-narr" id="mapNarr">點擊節點查看細節，或播放流程看資料怎麼流動。</div>
+  <button class="map-btn" id="mapBtn" onclick="playMap()">▶ 播放流程</button>
+</section>
+
+<!-- ── Card details ── -->
+
+<div class="detail-section reveal">
+  <div class="ds-title">點擊查看每個節點的細節</div>
+
+  <div class="dnode" onclick="dtoggle(this)" data-id="conv">
+    <div class="dn-tag">起點</div><div class="dn-name">專案基底對話</div>
+    <div class="dn-desc">你跟 AI 的第一次對齊。</div>
+    <div class="dn-detail">在這裡說清楚要做什麼、你是誰、需要 AI 怎麼幫。討論完後 AI 幫你寫出專案基底和各對話基底。這個對話不常再開，但它產出的文件被所有其他對話參照。</div>
+  </div>
+  <div class="dnode" onclick="dtoggle(this)" data-id="base">
+    <div class="dn-tag">第一層 · 唯一</div><div class="dn-name">專案基底</div>
+    <div class="dn-desc">所有對話共用的背景共識。</div>
+    <div class="dn-detail">每次開任何對話，AI 第一件事就是讀它。因為有它，你不需要在每條對話裡重複交代背景。建好後很少動——它是地基，不是日記。</div>
+  </div>
+  <div class="dnode" onclick="dtoggle(this)" data-id="dial">
+    <div class="dn-tag">第二層</div><div class="dn-name">對話基底 A, B, C …</div>
+    <div class="dn-desc">每條對話一份。任務 + 共識 + 邊界。</div>
+    <div class="dn-detail">誕生有兩種路徑：① 在專案基底對話裡規劃好的 ② 從隨問隨答裡湧現的——問題越聊越大就拆出去。基底寫目標、已確認共識、跟其他對話的關係。</div>
+  </div>
+  <div class="dnode green-t" onclick="dtoggle(this)" data-id="qa">
+    <div class="dn-tag">萬用通道</div><div class="dn-name">隨問隨答</div>
+    <div class="dn-desc">承載靈活和混亂。同時是新對話的孵化器。</div>
+    <div class="dn-detail">所有對話各司其職，它的職責就是處理「不知道該問誰」的零散問題。當某個話題越聊越大，就是拆出新對話的信號。</div>
+  </div>
+  <div class="dnode" onclick="dtoggle(this)" data-id="memo">
+    <div class="dn-tag">第三層</div><div class="dn-name">MEMO</div>
+    <div class="dn-desc">決策日誌 + 跨對話通訊管道。</div>
+    <div class="dn-detail">記錄做了什麼、為什麼、影響了誰。它是對話之間唯一的通訊管道——下次開另一條對話，AI 讀到 MEMO 就知道前提變了。這不是自動的，靠你記錄影響範圍。</div>
+  </div>
+</div>
+
+<!-- ═══ ACT 3 ═══ -->
+
+<div class="chapter reveal"><div class="chapter-num">04</div><h2>它會自己長出來</h2></div>
+<div class="prose reveal">
+  <p>我本以為要先規劃好所有對話。實際上，食譜、食材、試做是一開始就開的，但「文化考據」和「擺盤」都是後來從隨問隨答裡長出來的。</p>
+  <p class="pull">不需要一開始想好全部。它會跟著你的工作自然生長。</p>
+</div>
+<div class="prose reveal">
+  <p>但老實說：對話多了以後，<strong>我開始忘記更新 MEMO</strong>。最大的弱點是<strong>它靠你的紀律</strong>。</p>
+  <p>我的應對：在關鍵決策上多花三十秒想「這會影響誰」。那三十秒省下後來三十分鐘的重新對齊。</p>
+</div>
+<div class="prose reveal">
+  <p><strong>不是每件事都需要這樣做。</strong>問「熱量多少」一個對話就夠。這套方法適用：跟 AI 來回超過五次，且有兩個以上互相參照的面向。</p>
+</div>
+
+<section class="closing reveal">
+  <h2>你今天就可以開始</h2>
+  <div class="steps">
+    <div class="si"><div class="sn">1</div><div class="st">花二十分鐘跟 AI 對齊一份專案基底。</div></div>
+    <div class="si"><div class="sn">2</div><div class="st">開兩條對話：一條核心工作，一條隨問隨答。</div></div>
+    <div class="si"><div class="sn">3</div><div class="st">做著做著，複雜了就拆、有進展了就寫 MEMO。</div></div>
+  </div>
+  <p style="margin-top:32px;">這是從一個真實專案裡長出來的方法。不是先設計好再執行，而是做著做著自然成形。</p>
+  <p>你的任務不需要那麼複雜。但只要做的事超過了「問一次就結束」，這裡面總有一部分能幫到你。</p>
+</section>
+
+<footer><p>A method grown from practice, not designed from theory.</p></footer>
+
+<script>
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:.08});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// Detail card toggle
+function dtoggle(el){const o=el.classList.contains('open');document.querySelectorAll('.dnode').forEach(n=>n.classList.remove('open'));if(!o)el.classList.add('open');}
+
+// Show detail card from map click
+function showDetail(id){
+  const card=document.querySelector(`.dnode[data-id="${id}"]`);
+  if(card){document.querySelectorAll('.dnode').forEach(n=>n.classList.remove('open'));card.classList.add('open');card.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+
+// ── Map flow animation ──
+const mapFlow=[
+  {text:'我在對話 C（試做）做了第三次試做，決定蔥段換蒜苗。',glow:['m-dialC'],lines:[]},
+  {text:'對話結束，AI 產出 MEMO：「蔥→蒜苗，影響對話 B 和 A。」',glow:['m-dialC','m-memoC'],lines:['gl3']},
+  {text:'MEMO 存進專案知識庫。',glow:['m-memoC'],lines:['gl3']},
+  {text:'隔天我開對話 B。AI 讀到 C 的 MEMO。',glow:['m-memoC','m-dialB'],lines:['gl4'],arrows:['arr4']},
+  {text:'AI 直接說：「改用蒜苗了，採購清單要更新。」\n我不需要再解釋一遍。',glow:['m-dialB'],lines:['gl4'],arrows:['arr4']},
+];
+
+let mi=-1,mt=null;
+function clearGlow(){
+  document.querySelectorAll('.mn').forEach(n=>{n.classList.remove('glow');});
+  document.querySelectorAll('.glow-line').forEach(l=>l.classList.remove('on'));
+  document.querySelectorAll('.map-arrow').forEach(a=>a.classList.remove('on'));
+}
+function mapStep(){
+  mi++;clearGlow();
+  if(mi<mapFlow.length){
+    const s=mapFlow[mi];
+    document.getElementById('mapNarr').textContent=s.text;
+    s.glow.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('glow');});
+    (s.lines||[]).forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('on');});
+    (s.arrows||[]).forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('on');});
+  }else{
+    clearInterval(mt);mt=null;mi=-1;
+    document.getElementById('mapNarr').textContent='流程結束。關鍵在 MEMO 裡的「對其他對話的影響」——那是唯一的跨對話通訊管道。';
+    const b=document.getElementById('mapBtn');b.textContent='▶ 重新播放';b.disabled=false;
+  }
+}
+function playMap(){
+  mi=-1;clearGlow();
+  document.getElementById('mapBtn').textContent='播放中…';
+  document.getElementById('mapBtn').disabled=true;
+  mapStep();
+  mt=setInterval(mapStep,3200);
+}
+</script>
+
+</body>
+</html>
